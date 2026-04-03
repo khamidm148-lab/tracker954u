@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HabitFlow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-touch-fullscreen" content="yes">
+
+<!-- Иконки для всех платформ -->
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
+<link rel="apple-touch-icon" sizes="120x120" href="icons/apple-touch-icon-120.png">
+<link rel="mask-icon" href="icons/safari-pinned-tab.svg" color="#6366f1">
+<link rel="manifest" href="manifest.json">
+
+<title>HabitFlow — Трекер привычек</title>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<!-- Canvas Confetti -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+
+<!-- SortableJS -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        transition: background 0.3s, color 0.3s;
+        overflow-x: hidden;
+    }
+
+    :root {
+        --bg-primary: #0a0a0a;
+        --bg-secondary: #0f0f0f;
+        --bg-card: #121212;
+        --bg-hover: #1a1a1a;
+        --border: #2a2a2a;
+        --text-primary: #ffffff;
+        --text-secondary: #a0a0a0;
+        --text-muted: #6b6b6b;
+        --accent: #6366f1;
+        --accent-light: #818cf8;
+        --accent-gradient: linear-gradient(135deg, #6366f1, #8b5cf6);
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --avatar-bg: linear-gradient(135deg, #6366f1, #8b5cf6);
+        --reminder-bg: rgba(99, 102, 241, 0.15);
+        --shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    body.light {
+        --bg-primary: #f8fafc;
+        --bg-secondary: #ffffff;
+        --bg-card: #ffffff;
+        --bg-hover: #f1f5f9;
+        --border: #e2e8f0;
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #94a3b8;
+        --reminder-bg: rgba(99, 102, 241, 0.1);
+        --shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pop {
+        0% { transform: scale(0.7); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Навигация */
+    .nav-bar {
+        background: rgba(var(--bg-secondary-rgb), 0.95);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border);
+        padding: 12px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; }
+    .nav-logo-icon {
+        width: 36px;
+        height: 36px;
+        background: var(--accent-gradient);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: 700;
+    }
+    .nav-logo h1 {
+        font-size: 1.2rem;
+        font-weight: 700;
+        background: var(--accent-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    .nav-right { display: flex; gap: 12px; align-items: center; }
+    .icon-btn {
+        background: transparent;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        padding: 8px;
+        border-radius: 40px;
+        color: var(--text-secondary);
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--accent); }
+    .notif-badge {
+        position: absolute;
+        top: -2px;
+        right: -2px;
+        background: var(--danger);
+        color: white;
+        font-size: 10px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Профиль */
+    .profile-section {
+        background: var(--bg-secondary);
+        margin: 16px 20px;
+        padding: 16px;
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        backdrop-filter: blur(10px);
+    }
+    .profile-avatar {
+        width: 56px;
+        height: 56px;
+        background: var(--avatar-bg);
+        border-radius: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        cursor: pointer;
+        transition: transform 0.2s;
+        box-shadow: var(--shadow);
+    }
+    .profile-avatar:hover { transform: scale(1.05); }
+    .profile-info { flex: 1; }
+    .profile-name {
+        font-size: 1.1rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+    .profile-stats {
+        display: flex;
+        gap: 20px;
+        margin-top: 8px;
+    }
+    .profile-stat {
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+    }
+    .profile-stat strong {
+        color: var(--accent);
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
+
+    /* Статистика */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 0 20px 20px 20px;
+    }
+    .stat-card {
+        background: var(--bg-secondary);
+        border-radius: 20px;
+        padding: 14px;
+        text-align: center;
+        border: 1px solid var(--border);
+        transition: transform 0.2s;
+    }
+    .stat-card:active { transform: scale(0.98); }
+    .stat-value {
+        font-size: 1.6rem;
+        font-weight: 800;
+        background: var(--accent-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    .stat-label {
+        font-size: 0.65rem;
+        color: var(--text-secondary);
+        margin-top: 4px;
+        font-weight: 500;
+    }
+
+    /* Прогресс */
+    .progress-section {
+        margin: 0 20px 20px 20px;
+        background: var(--bg-secondary);
+        border-radius: 24px;
+        padding: 16px;
+        border: 1px solid var(--border);
+    }
+    .progress-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+    }
+    .progress-bar {
+        background: var(--bg-hover);
+        border-radius: 20px;
+        height: 10px;
+        overflow: hidden;
+    }
+    .progress-fill {
+        width: 0%;
+        height: 100%;
+        background: var(--accent-gradient);
+        border-radius: 20px;
+        transition: width 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    }
+
+    /* Графики */
+    .charts-section {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin: 0 20px 20px 20px;
+    }
+    .chart-card {
+        background: var(--bg-secondary);
+        border-radius: 24px;
+        padding: 18px;
+        border: 1px solid var(--border);
+    }
+    .chart-card h3 {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        margin-bottom: 14px;
+    }
+    .pie-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+    canvas#pieChart { width: 120px !important; height: 120px !important; }
+    .pie-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 0.7rem;
+        font-weight: 500;
+    }
+    .chart-container { height: 130px; position: relative; }
+
+    /* Календарь */
+    .calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 0 20px 16px 20px;
+    }
+    .month-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        background: var(--accent-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    .calendar-nav { display: flex; gap: 8px; }
+    .cal-nav-btn {
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 30px;
+        padding: 6px 14px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--text-secondary);
+        transition: all 0.2s;
+    }
+    .cal-nav-btn:hover { background: var(--bg-hover); border-color: var(--accent); }
+
+    .calendar-table {
+        background: var(--bg-secondary);
+        border-radius: 24px;
+        padding: 16px;
+        margin: 0 20px;
+        border: 1px solid var(--border);
+        overflow-x: auto;
+    }
+    .habits-container { min-width: 650px; }
+    .habit-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+        padding: 6px 0;
+        border-radius: 16px;
+        transition: background 0.2s;
+    }
+    .habit-row:hover { background: var(--bg-hover); }
+    .drag-handle {
+        cursor: grab;
+        color: var(--text-muted);
+        font-size: 1rem;
+        width: 28px;
+        text-align: center;
+        opacity: 0.4;
+        flex-shrink: 0;
+    }
+    .drag-handle:active { cursor: grabbing; }
+    
+    .habit-info {
+        width: 220px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px;
+        flex-shrink: 0;
+    }
+    .habit-color {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    .habit-name {
+        font-size: 0.85rem;
+        font-weight: 600;
+        white-space: normal;
+        word-break: break-word;
+        line-height: 1.3;
+        max-width: 110px;
+        cursor: pointer;
+        color: var(--text-primary);
+    }
+    .reminder-badge {
+        font-size: 0.6rem;
+        background: var(--reminder-bg);
+        border: 1px solid var(--accent);
+        border-radius: 20px;
+        padding: 3px 10px;
+        color: var(--accent);
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .delete-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-size: 0.8rem;
+        padding: 6px 8px;
+        cursor: pointer;
+        opacity: 0.5;
+        flex-shrink: 0;
+    }
+    .delete-btn:hover { opacity: 1; color: var(--danger); }
+    
+    .days-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+    .days-header {
+        width: 220px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        padding: 6px 12px;
+        flex-shrink: 0;
+    }
+    .day-cell {
+        width: 34px;
+        height: 34px;
+        margin: 2px;
+        border-radius: 50%;
+        background: var(--bg-hover);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        flex-shrink: 0;
+        color: var(--text-secondary);
+    }
+    .day-cell.completed {
+        background: var(--accent-gradient);
+        color: white !important;
+        animation: pop 0.2s ease;
+    }
+    .day-cell.header {
+        background: transparent;
+        color: var(--text-muted);
+        cursor: default;
+        font-weight: 700;
+    }
+
+    /* FAB */
+    .fab {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        width: 56px;
+        height: 56px;
+        background: var(--accent-gradient);
+        border-radius: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        z-index: 90;
+        color: white;
+        border: none;
+        transition: transform 0.2s;
+    }
+    .fab:active { transform: scale(0.92); }
+
+    /* Модальные окна */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 300;
+        backdrop-filter: blur(4px);
+    }
+    .modal {
+        background: var(--bg-secondary);
+        border-radius: 32px;
+        padding: 24px;
+        width: 85%;
+        max-width: 340px;
+        text-align: center;
+        border: 1px solid var(--border);
+        animation: fadeInUp 0.3s ease;
+    }
+    .modal-icon { font-size: 48px; margin-bottom: 12px; }
+    .modal-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 16px; }
+    .modal-input, .modal-select {
+        width: 100%;
+        padding: 14px;
+        background: var(--bg-hover);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+        margin-bottom: 12px;
+        font-family: 'Inter', sans-serif;
+    }
+    .modal-buttons {
+        display: flex;
+        gap: 12px;
+        margin-top: 8px;
+    }
+    .modal-btn {
+        flex: 1;
+        padding: 12px;
+        border-radius: 40px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+    }
+    .modal-btn.cancel {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+    }
+    .modal-btn.confirm {
+        background: var(--accent);
+        color: white;
+    }
+
+    /* Time picker */
+    .time-picker-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 300;
+        backdrop-filter: blur(4px);
+    }
+    .time-picker-content {
+        background: var(--bg-secondary);
+        border-radius: 32px;
+        padding: 24px;
+        width: 85%;
+        max-width: 300px;
+        text-align: center;
+        border: 1px solid var(--border);
+    }
+    .time-picker-content h4 { margin-bottom: 16px; font-size: 1rem; font-weight: 700; }
+    .time-picker-content input {
+        width: 100%;
+        padding: 14px;
+        background: var(--bg-hover);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        color: var(--text-primary);
+        font-size: 1rem;
+        text-align: center;
+        margin-bottom: 16px;
+    }
+    .time-picker-buttons { display: flex; gap: 12px; }
+    .time-picker-buttons button {
+        flex: 1;
+        padding: 12px;
+        border-radius: 40px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+    }
+
+    /* Уведомления */
+    .notification-drawer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--bg-secondary);
+        border-radius: 28px 28px 0 0;
+        padding: 20px;
+        z-index: 200;
+        transform: translateY(100%);
+        transition: transform 0.3s;
+        border-top: 1px solid var(--border);
+        max-height: 70vh;
+        display: flex;
+        flex-direction: column;
+    }
+    .notification-drawer.show { transform: translateY(0); }
+    .drawer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        font-weight: 700;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+    }
+    .drawer-close {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        color: var(--text-secondary);
+    }
+    .drawer-content { overflow-y: auto; flex: 1; }
+
+    .quote {
+        margin: 20px 20px 90px 20px;
+        text-align: center;
+        padding: 16px;
+        background: var(--bg-secondary);
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        cursor: pointer;
+    }
+    .quote-text {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        font-style: italic;
+    }
+
+    /* ПОДСКАЗКА ДЛЯ IPHONE */
+    .ios-install-banner {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--bg-secondary);
+        border-top: 1px solid var(--accent);
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        z-index: 95;
+        transform: translateY(100%);
+        transition: transform 0.3s;
+        backdrop-filter: blur(20px);
+        box-shadow: 0 -4px 20px rgba(0,0,0,0.2);
+    }
+    .ios-install-banner.show {
+        transform: translateY(0);
+    }
+    .ios-install-banner-content {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 1;
+    }
+    .ios-install-banner-icon {
+        width: 44px;
+        height: 44px;
+        background: var(--accent-gradient);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+    }
+    .ios-install-banner-text {
+        flex: 1;
+    }
+    .ios-install-banner-title {
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+    .ios-install-banner-desc {
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        margin-top: 2px;
+    }
+    .ios-install-banner-steps {
+        display: flex;
+        gap: 16px;
+        margin-top: 8px;
+    }
+    .ios-step {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.65rem;
+        color: var(--text-secondary);
+    }
+    .ios-step-icon {
+        width: 24px;
+        height: 24px;
+        background: var(--bg-hover);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+    }
+    .ios-install-banner-close {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-size: 1.2rem;
+        cursor: pointer;
+        padding: 8px;
+    }
+
+    /* Десктоп */
+    .desktop-sidebar { display: none; }
+    @media (min-width: 768px) {
+        .profile-section, .fab, .ios-install-banner { display: none; }
+        .desktop-sidebar {
+            display: block;
+            position: fixed;
+            left: 0;
+            top: 60px;
+            width: 280px;
+            height: calc(100vh - 60px);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 24px;
+            overflow-y: auto;
+        }
+        .main { margin-left: 280px; padding: 24px 32px; }
+        .stats-grid, .progress-section, .charts-section, .calendar-header, .calendar-table, .quote {
+            margin-left: 0;
+            margin-right: 0;
+        }
+        .desktop-add-form { display: block; margin-top: 20px; }
+        .desktop-add-form input, .desktop-add-form select {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+        }
+        .desktop-add-form button {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    }
+    .desktop-add-form { display: none; }
+</style>
+</head>
+<body>
+
+<div class="nav-bar">
+    <div class="nav-logo"><div class="nav-logo-icon">✨</div><h1>HabitFlow</h1></div>
+    <div class="nav-right">
+        <button class="icon-btn" id="notifBtn">🔔<span class="notif-badge" id="notifBadge"></span></button>
+        <button class="icon-btn" id="themeBtn">🌙</button>
+    </div>
+</div>
+
+<div class="desktop-sidebar">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:24px; cursor:pointer;" id="desktopProfile">
+        <div id="desktopAvatar" style="width:48px; height:48px; background:var(--avatar-bg); border-radius:24px; display:flex; align-items:center; justify-content:center; font-size:24px;">✨</div>
+        <div><div id="desktopName" style="font-weight:700;">HabitFlow</div><div style="font-size:0.65rem; color:var(--text-muted);">нажми чтобы изменить</div></div>
+    </div>
+    <div style="background:var(--bg-card); border-radius:20px; padding:16px; margin-bottom:20px; border:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>📊 Привычек</span><span id="desktopTotal">0</span></div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>✅ Сегодня</span><span id="desktopToday">0</span></div>
+        <div style="display:flex; justify-content:space-between;"><span>🔥 Стрик</span><span id="desktopStreak">0</span></div>
+    </div>
+    <div class="desktop-add-form">
+        <input type="text" id="desktopHabitName" placeholder="Новая привычка...">
+        <select id="desktopHabitColor"><option value="#6366f1">🔵 Индиго</option><option value="#8b5cf6">🟣 Фиолетовый</option><option value="#10b981">🟢 Изумрудный</option><option value="#f59e0b">🟠 Янтарный</option><option value="#ef4444">🔴 Красный</option><option value="#ec489a">🩷 Розовый</option></select>
+        <button onclick="addFromDesktop()">+ Добавить привычку</button>
+    </div>
+</div>
+
+<div class="profile-section">
+    <div class="profile-avatar" id="mobileAvatar">✨</div>
+    <div class="profile-info">
+        <div class="profile-name" id="mobileName">HabitFlow <span style="font-size:0.7rem;">✎</span></div>
+        <div class="profile-stats">
+            <div class="profile-stat"><strong id="mobileTotal">0</strong> привычек</div>
+            <div class="profile-stat"><strong id="mobileToday">0</strong> сегодня</div>
+        </div>
+    </div>
+</div>
+
+<div class="main">
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="weekStat">0%</div><div class="stat-label">за 7 дней</div></div>
+        <div class="stat-card"><div class="stat-value" id="monthStat">0%</div><div class="stat-label">за 30 дней</div></div>
+        <div class="stat-card"><div class="stat-value" id="totalStat">0%</div><div class="stat-label">успеваемость</div></div>
+        <div class="stat-card"><div class="stat-value" id="streakStat">0</div><div class="stat-label">стрик 🔥</div></div>
+    </div>
+
+    <div class="progress-section">
+        <div class="progress-header"><span>📊 Прогресс на сегодня</span><span id="progressPercent">0%</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="charts-section">
+        <div class="chart-card"><h3>🎨 Распределение цветов</h3><div class="pie-wrapper"><canvas id="pieChart" width="120" height="120"></canvas><div class="pie-legend" id="pieLegend"></div></div></div>
+        <div class="chart-card"><h3>📈 Динамика за 30 дней</h3><div class="chart-container"><canvas id="lineChart"></canvas></div><div style="text-align:center; margin-top:8px; font-size:0.65rem;">средний: <span id="avgStat">0%</span></div></div>
+    </div>
+
+    <div class="calendar-header">
+        <div class="month-title" id="monthTitle"></div>
+        <div class="calendar-nav"><button class="cal-nav-btn" onclick="changeMonth(-1)">←</button><button class="cal-nav-btn" onclick="goToday()">Сегодня</button><button class="cal-nav-btn" onclick="changeMonth(1)">→</button></div>
+    </div>
+    <div class="calendar-table"><div id="habitsContainer" class="habits-container"></div></div>
+
+    <div class="quote" id="quoteBlock"><div class="quote-text" id="quoteText">«Маленькие победы каждый день ведут к большим достижениям»</div><div class="quote-author" style="font-size:0.6rem; margin-top:6px;">— HabitFlow</div></div>
+</div>
+
+<div class="fab" id="fabBtn">+</div>
+
+<div class="notification-drawer" id="notifDrawer"><div class="drawer-header"><span>📢 Уведомления</span><button class="drawer-close" id="closeNotif">✕</button></div><div class="drawer-content" id="notifList"></div></div>
+
+<!-- ПОДСКАЗКА ДЛЯ УСТАНОВКИ НА IPHONE -->
+<div class="ios-install-banner" id="iosInstallBanner">
+    <div class="ios-install-banner-content">
+        <div class="ios-install-banner-icon">📱</div>
+        <div class="ios-install-banner-text">
+            <div class="ios-install-banner-title">Установите HabitFlow на iPhone</div>
+            <div class="ios-install-banner-desc">Чтобы приложение всегда было под рукой</div>
+            <div class="ios-install-banner-steps">
+                <div class="ios-step"><span class="ios-step-icon">1</span> Нажмите «Поделиться»</div>
+                <div class="ios-step"><span class="ios-step-icon">2</div> Выберите «На экран «Домой»</div>
+                <div class="ios-step"><span class="ios-step-icon">3</span> Нажмите «Добавить»</div>
+            </div>
+        </div>
+    </div>
+    <button class="ios-install-banner-close" id="closeInstallBanner">✕</button>
+</div>
+
+<script>
+// ========== ДАННЫЕ ==========
+let habits = [];
+let currentDate = new Date();
+let pieChart = null;
+let lineChart = null;
+let notifications = [];
+let reminderInterval = null;
+let sortable = null;
+let swRegistration = null;
+
+let userProfile = {
+    name: 'HabitFlow',
+    avatar: '✨',
+    quote: '«Маленькие победы каждый день ведут к большим достижениям»',
+    quoteAuthor: '— HabitFlow'
+};
+
+// ========== РЕГИСТРАЦИЯ SERVICE WORKER (ДЛЯ НАДЁЖНОГО PWA) ==========
+async function registerServiceWorker() {
+    if ('serviceWorker' in navigator) {
+        try {
+            const registration = await navigator.serviceWorker.register('/sw.js', {
+                scope: '/'
+            });
+            swRegistration = registration;
+            console.log('Service Worker registered successfully');
+            
+            // Проверка обновлений
+            registration.addEventListener('updatefound', () => {
+                const newWorker = registration.installing;
+                newWorker.addEventListener('statechange', () => {
+                    if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                        addNotif('🔄 Обновление', 'Доступна новая версия приложения');
+                    }
+                });
+            });
+        } catch (error) {
+            console.log('Service Worker registration failed:', error);
+        }
+    }
+}
+
+// ========== ПОКАЗ ПОДСКАЗКИ ДЛЯ IPHONE ==========
+function checkShowInstallBanner() {
+    const bannerClosed = localStorage.getItem('ios_banner_closed');
+    if (bannerClosed) return;
+    const isIphone = /iPhone/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isIphone && !isStandalone) {
+        setTimeout(() => document.getElementById('iosInstallBanner').classList.add('show'), 2000);
+    }
+}
+
+// ========== УВЕДОМЛЕНИЯ ==========
+function addNotif(title, msg) {
+    notifications.unshift({ id: Date.now(), title, msg, time: new Date().toLocaleTimeString(), read: false });
+    if (notifications.length > 20) notifications.pop();
+    saveNotifs();
+    renderNotifs();
+    updateNotifBadge();
+    if (Notification.permission === 'granted') new Notification(title, { body: msg });
+}
+function updateNotifBadge() {
+    let unread = notifications.filter(n => !n.read).length;
+    let badge = document.getElementById('notifBadge');
+    if (badge) { badge.innerText = unread > 9 ? '9+' : unread; badge.style.display = unread ? 'flex' : 'none'; }
+}
+function renderNotifs() {
+    let cont = document.getElementById('notifList');
+    if (!cont) return;
+    if (!notifications.length) { cont.innerHTML = '<div style="padding:20px;text-align:center;">✨ Нет уведомлений</div>'; return; }
+    cont.innerHTML = notifications.map(n => `<div style="padding:12px; border-bottom:1px solid var(--border); ${!n.read ? 'background:rgba(99,102,241,0.1);' : ''}" onclick="markRead(${n.id})"><div style="font-weight:700;">${escapeHtml(n.title)}</div><div style="font-size:0.7rem;">${escapeHtml(n.msg)}</div><div style="font-size:0.55rem; color:var(--text-muted);">${n.time}</div></div>`).join('');
+}
+function markRead(id) {
+    let n = notifications.find(n => n.id === id);
+    if (n) { n.read = true; saveNotifs(); renderNotifs(); updateNotifBadge(); }
+}
+
+// ========== НАПОМИНАНИЯ ==========
+function checkReminders() {
+    let now = new Date(), curTime = now.toTimeString().slice(0,5), today = getToday();
+    habits.forEach(h => { if (h.reminder && h.reminderTime === curTime && !h.completions[today]) addNotif('🔔 Напоминание', `Пора выполнить: ${h.name}`); });
+}
+function setupReminders() { if (reminderInterval) clearInterval(reminderInterval); reminderInterval = setInterval(checkReminders, 60000); checkReminders(); }
+function openTimePicker(habitId) {
+    let habit = habits.find(h => h.id === habitId);
+    if (!habit) return;
+    let modal = document.createElement('div'); modal.className = 'time-picker-modal';
+    modal.innerHTML = `<div class="time-picker-content"><h4>⏰ Напоминание для "${escapeHtml(habit.name)}"</h4><input type="time" id="tpTime" value="${habit.reminderTime || '09:00'}"><div class="time-picker-buttons"><button id="tpCancel">Отмена</button><button id="tpSave">Сохранить</button></div><div style="margin-top:12px;"><label style="display:flex; align-items:center; justify-content:center; gap:8px;"><input type="checkbox" id="tpEnable" ${habit.reminder ? 'checked' : ''}> <span>Включить напоминание</span></label></div></div>`;
+    document.body.appendChild(modal);
+    modal.querySelector('#tpCancel').onclick = () => modal.remove();
+    modal.querySelector('#tpSave').onclick = () => {
+        habit.reminder = modal.querySelector('#tpEnable').checked;
+        if (habit.reminder) habit.reminderTime = modal.querySelector('#tpTime').value;
+        else habit.reminderTime = null;
+        saveData(); renderCalendar(); modal.remove();
+        addNotif(habit.reminder ? '⏰ Напоминание установлено' : '⏰ Напоминание отключено', `Для "${habit.name}"`);
+    };
+}
+
+// ========== ПРОФИЛЬ ==========
+function loadProfile() { let p = localStorage.getItem('habitflow_profile'); if(p) userProfile = JSON.parse(p); updateProfileUI(); }
+function saveProfile() { localStorage.setItem('habitflow_profile', JSON.stringify(userProfile)); }
+function updateProfileUI() {
+    document.getElementById('mobileName').innerHTML = `${escapeHtml(userProfile.name)} <span style="font-size:0.7rem;">✎</span>`;
+    document.getElementById('mobileAvatar').innerHTML = userProfile.avatar;
+    document.getElementById('desktopName').innerHTML = escapeHtml(userProfile.name);
+    document.getElementById('desktopAvatar').innerHTML = userProfile.avatar;
+    document.getElementById('quoteText').innerHTML = userProfile.quote;
+    document.querySelector('.quote-author').innerHTML = userProfile.quoteAuthor;
+}
+function showProfileEditor() {
+    let avatars = ['✨','⚡','🌟','🎯','🔥','💪','🧘','📚','🏆','🎨','🚀','⭐','💎'];
+    let modal = document.createElement('div'); modal.className = 'modal-overlay';
+    modal.innerHTML = `<div class="modal"><div class="modal-icon">👤</div><div class="modal-title">Редактировать профиль</div><input type="text" id="profName" class="modal-input" value="${escapeHtml(userProfile.name)}" placeholder="Ваше имя"><div style="font-size:0.75rem; margin-bottom:8px;">Выберите аватар:</div><div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px;">${avatars.map(e => `<div style="width:50px;height:50px;background:var(--bg-hover);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;${userProfile.avatar===e?'border:2px solid var(--accent);':''}" data-avatar="${e}">${e}</div>`).join('')}</div><div class="modal-buttons"><button class="modal-btn cancel" id="profCancel">Отмена</button><button class="modal-btn confirm" id="profSave">Сохранить</button></div></div>`;
+    document.body.appendChild(modal);
+    let selected = userProfile.avatar;
+    modal.querySelectorAll('[data-avatar]').forEach(opt => opt.addEventListener('click', () => { modal.querySelectorAll('[data-avatar]').forEach(o=>o.style.border='none'); opt.style.border=`2px solid var(--accent)`; selected=opt.dataset.avatar; }));
+    modal.querySelector('#profSave').onclick = () => { let newName = modal.querySelector('#profName').value.trim(); if(newName) userProfile.name = newName; userProfile.avatar = selected; saveProfile(); updateProfileUI(); modal.remove(); addNotif('👤 Профиль обновлён', 'Настройки сохранены'); };
+    modal.querySelector('#profCancel').onclick = () => modal.remove();
+}
+
+// ========== ДОБАВЛЕНИЕ/УДАЛЕНИЕ ==========
+function openAddModal() {
+    let modal = document.createElement('div'); modal.className = 'modal-overlay';
+    modal.innerHTML = `<div class="modal"><div class="modal-icon">✨</div><div class="modal-title">Новая привычка</div><input type="text" id="newHabitName" class="modal-input" placeholder="Например: Чтение, Спорт..."><select id="newHabitColor" class="modal-select"><option value="#6366f1">🔵 Индиго</option><option value="#8b5cf6">🟣 Фиолетовый</option><option value="#10b981">🟢 Изумрудный</option><option value="#f59e0b">🟠 Янтарный</option><option value="#ef4444">🔴 Красный</option><option value="#ec489a">🩷 Розовый</option></select><div class="modal-buttons"><button class="modal-btn cancel" id="addCancel">Отмена</button><button class="modal-btn confirm" id="addConfirm">Добавить</button></div></div>`;
+    document.body.appendChild(modal);
+    modal.querySelector('#addCancel').onclick = () => modal.remove();
+    modal.querySelector('#addConfirm').onclick = () => {
+        let name = modal.querySelector('#newHabitName').value.trim();
+        let color = modal.querySelector('#newHabitColor').value;
+        if (!name) return;
+        habits.push({ id: Date.now().toString(), name, color, completions: {}, reminder: false, reminderTime: null });
+        saveData(); updateStats(); renderAll(); modal.remove();
+        addNotif('✨ Новая привычка', `Добавлена "${name}"`);
+    };
+}
+function showDeleteModal(id, name) {
+    let modal = document.createElement('div'); modal.className = 'modal-overlay';
+    modal.innerHTML = `<div class="modal"><div class="modal-icon">🗑️</div><div class="modal-title">Удалить привычку?</div><div style="font-size:0.8rem; margin-bottom:20px;">«${escapeHtml(name)}»<br>Вся история будет потеряна</div><div class="modal-buttons"><button class="modal-btn cancel" id="delCancel">Отмена</button><button class="modal-btn confirm" id="delConfirm">Удалить</button></div></div>`;
+    document.body.appendChild(modal);
+    modal.querySelector('#delCancel').onclick = () => modal.remove();
+    modal.querySelector('#delConfirm').onclick = () => { habits = habits.filter(h => h.id !== id); saveData(); updateStats(); renderAll(); modal.remove(); addNotif('🗑️ Привычка удалена', `"${name}" удалена`); };
+}
+function addFromDesktop() {
+    let input = document.getElementById('desktopHabitName'), color = document.getElementById('desktopHabitColor').value;
+    if (!input.value.trim()) return;
+    habits.push({ id: Date.now().toString(), name: input.value.trim(), color, completions: {}, reminder: false, reminderTime: null });
+    input.value = ''; saveData(); updateStats(); renderAll(); addNotif('✨ Новая привычка', `Добавлена "${input.value.trim()}"`);
+}
+
+// ========== СТАТИСТИКА ==========
+function toggle(habit, date) {
+    if (habit.completions[date]) delete habit.completions[date];
+    else { habit.completions[date] = true; }
+    saveData(); updateStats(); renderAll(); checkPerfectDay();
+    if (date === getToday()) addNotif('✅ Выполнено!', `Вы отметили "${habit.name}"`);
+}
+function calculateStreak(habit) {
+    let streak = 0, today = getToday();
+    if (!habit.completions[today]) return 0;
+    streak = 1; let d = new Date(today);
+    while (true) { d.setDate(d.getDate() - 1); let ds = formatDate(d); if (habit.completions[ds]) streak++; else break; }
+    return streak;
+}
+function updateStats() {
+    let total = habits.length, today = getToday(), completedToday = 0, maxStreak = 0;
+    habits.forEach(h => { if (h.completions[today]) completedToday++; let s = calculateStreak(h); if (s > maxStreak) maxStreak = s; });
+    document.getElementById('desktopTotal').innerText = total;
+    document.getElementById('desktopToday').innerText = completedToday;
+    document.getElementById('desktopStreak').innerText = maxStreak;
+    document.getElementById('mobileTotal').innerText = total;
+    document.getElementById('mobileToday').innerText = completedToday;
+    if (habits.length) {
+        let weekTotal = 0, weekComp = 0, monthTotal = 0, monthComp = 0, monthlyPerc = [];
+        for (let i = 0; i < 7; i++) { let d = new Date(); d.setDate(d.getDate() - i); let ds = formatDate(d); habits.forEach(h => { weekTotal++; if (h.completions[ds]) weekComp++; }); }
+        for (let i = 0; i < 30; i++) { let d = new Date(); d.setDate(d.getDate() - i); let ds = formatDate(d); let c = 0; habits.forEach(h => { if (h.completions[ds]) c++; }); monthlyPerc.push(c / habits.length * 100); monthTotal += habits.length; monthComp += c; }
+        let totalActual = habits.reduce((s, h) => s + Object.keys(h.completions).filter(d => new Date(d) >= new Date(Date.now() - 30 * 86400000)).length, 0);
+        let avg = monthlyPerc.reduce((a, b) => a + b, 0) / 30;
+        document.getElementById('weekStat').innerText = Math.round(weekComp / weekTotal * 100) + '%';
+        document.getElementById('monthStat').innerText = Math.round(monthComp / monthTotal * 100) + '%';
+        document.getElementById('totalStat').innerText = Math.round(totalActual / (habits.length * 30) * 100) + '%';
+        document.getElementById('streakStat').innerText = maxStreak;
+        document.getElementById('avgStat').innerText = Math.round(avg) + '%';
+    }
+}
+function updateProgressBar() {
+    let today = getToday(), completed = habits.filter(h => h.completions[today]).length, percent = habits.length ? Math.round(completed / habits.length * 100) : 0;
+    let fill = document.getElementById('progressFill');
+    if (fill) { fill.style.transition = 'none'; fill.style.width = fill.style.width; void fill.offsetHeight; fill.style.transition = 'width 0.5s'; fill.style.width = percent + '%'; }
+    document.getElementById('progressPercent').innerText = percent + '%';
+}
+function checkPerfectDay() {
+    let today = getToday();
+    if (lastCelebration === today) return;
+    if (habits.length && habits.every(h => h.completions[today])) { canvasConfetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#6366f1', '#8b5cf6', '#10b981'] }); lastCelebration = today; addNotif('🎉 Идеальный день!', 'Вы выполнили все привычки!'); }
+}
+let lastCelebration = null;
+
+// ========== ГРАФИКИ ==========
+function renderPieChart() {
+    let ctx = document.getElementById('pieChart').getContext('2d');
+    let colorCount = {}; habits.forEach(h => colorCount[h.color] = (colorCount[h.color] || 0) + 1);
+    let colors = Object.keys(colorCount), counts = Object.values(colorCount);
+    let names = { '#6366f1': 'Индиго', '#8b5cf6': 'Фиолетовый', '#10b981': 'Изумрудный', '#f59e0b': 'Янтарный', '#ef4444': 'Красный', '#ec489a': 'Розовый' };
+    if (pieChart) pieChart.destroy();
+    if (!habits.length) { pieChart = new Chart(ctx, { type: 'doughnut', data: { datasets: [{ data: [1], backgroundColor: ['#2a2a2a'] }] }, options: { cutout: '60%', plugins: { legend: { display: false }, tooltip: { enabled: false } } } }); document.getElementById('pieLegend').innerHTML = '—'; return; }
+    pieChart = new Chart(ctx, { type: 'doughnut', data: { labels: colors.map(c => names[c] || 'Другой'), datasets: [{ data: counts, backgroundColor: colors, borderWidth: 0 }] }, options: { cutout: '60%', responsive: true, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.raw} привычек` } } } } });
+    document.getElementById('pieLegend').innerHTML = colors.map((c, i) => `<span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:${c};"></span> ${Math.round(counts[i] / habits.length * 100)}%</span>`).join('');
+}
+function renderLineChart() {
+    let ctx = document.getElementById('lineChart').getContext('2d');
+    let perc = [];
+    for (let i = 29; i >= 0; i--) { let d = new Date(); d.setDate(d.getDate() - i); let ds = formatDate(d); if (!habits.length) perc.push(0); else { let c = habits.filter(h => h.completions[ds]).length; perc.push(Math.round(c / habits.length * 100)); } }
+    if (lineChart) lineChart.destroy();
+    lineChart = new Chart(ctx, { type: 'line', data: { labels: Array.from({ length: 30 }, (_, i) => i + 1), datasets: [{ data: perc, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.05)', borderWidth: 2, fill: true, tension: 0.3, pointRadius: 0 }] }, options: { responsive: true, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.raw}% выполнено` } } }, scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%', color: 'var(--text-secondary)', font: { size: 9 } } }, x: { display: false } } } });
+}
+
+// ========== КАЛЕНДАРЬ ==========
+function renderCalendar() {
+    let container = document.getElementById('habitsContainer');
+    if (!container) return;
+    let year = currentDate.getFullYear(), month = currentDate.getMonth();
+    let days = new Date(year, month + 1, 0).getDate();
+    let monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+    document.getElementById('monthTitle').innerHTML = `${monthNames[month]} ${year}`;
+    let firstDay = new Date(year, month, 1).getDay();
+    let offset = firstDay === 0 ? 6 : firstDay - 1;
+    let headerHtml = `<div class="days-row"><div class="days-header">Привычка</div>`;
+    for (let i = 0; i < offset; i++) headerHtml += `<div class="day-cell header" style="visibility:hidden;"></div>`;
+    for (let d = 1; d <= days; d++) headerHtml += `<div class="day-cell header">${d}</div>`;
+    headerHtml += `</div>`;
+    container.innerHTML = headerHtml;
+    habits.forEach((habit, idx) => {
+        let rowHtml = `<div class="habit-row" data-id="${habit.id}"><div class="drag-handle">⋮⋮</div><div class="habit-info"><div class="habit-color" style="background:${habit.color};"></div><span class="habit-name" style="color:${habit.color};" onclick="openColorPicker('${habit.id}')">${escapeHtml(habit.name)}</span><span class="reminder-badge" onclick="openTimePicker('${habit.id}')">${habit.reminder && habit.reminderTime ? `⏰ ${habit.reminderTime}` : '🔔'}</span><button class="delete-btn" onclick="showDeleteModal('${habit.id}','${escapeHtml(habit.name)}')">✕</button></div>`;
+        for (let i = 0; i < offset; i++) rowHtml += `<div class="day-cell" style="visibility:hidden;"></div>`;
+        for (let d = 1; d <= days; d++) {
+            let date = formatDate(new Date(year, month, d));
+            let isCompleted = habit.completions[date] === true;
+            rowHtml += `<div class="day-cell ${isCompleted ? 'completed' : ''}" onclick="toggleHabit('${habit.id}','${date}')">${isCompleted ? '✓' : d}</div>`;
+        }
+        rowHtml += `</div>`;
+        container.innerHTML += rowHtml;
+    });
+    if (!habits.length) container.innerHTML += '<div style="text-align:center;padding:30px;">✨ Добавьте первую привычку</div>';
+    if (sortable) sortable.destroy();
+    sortable = new Sortable(container, { handle: '.drag-handle', animation: 200, onEnd: () => { let newOrder = []; document.querySelectorAll('#habitsContainer .habit-row').forEach(row => { let id = row.getAttribute('data-id'); if (id) newOrder.push(id); }); habits.sort((a, b) => newOrder.indexOf(a.id) - newOrder.indexOf(b.id)); saveData(); renderCalendar(); } });
+}
+function toggleHabit(id, date) { let h = habits.find(h => h.id === id); if (h) toggle(h, date); }
+function openColorPicker(id) {
+    let habit = habits.find(h => h.id === id);
+    if (!habit) return;
+    let colors = [{ code: '#6366f1', name: 'Индиго' }, { code: '#8b5cf6', name: 'Фиолетовый' }, { code: '#10b981', name: 'Изумрудный' }, { code: '#f59e0b', name: 'Янтарный' }, { code: '#ef4444', name: 'Красный' }, { code: '#ec489a', name: 'Розовый' }];
+    let modal = document.createElement('div'); modal.className = 'time-picker-modal';
+    modal.innerHTML = `<div class="time-picker-content"><h4>🎨 Цвет для "${escapeHtml(habit.name)}"</h4><div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:20px;">${colors.map(c => `<div style="width:44px;height:44px;border-radius:50%;background:${c.code};cursor:pointer;" data-color="${c.code}"></div>`).join('')}</div><button class="modal-btn cancel" id="colorCancel">Отмена</button></div>`;
+    document.body.appendChild(modal);
+    modal.querySelectorAll('[data-color]').forEach(opt => opt.addEventListener('click', () => { habit.color = opt.dataset.color; saveData(); renderAll(); modal.remove(); }));
+    modal.querySelector('#colorCancel').onclick = () => modal.remove();
+}
+function changeMonth(delta) { currentDate.setMonth(currentDate.getMonth() + delta); renderCalendar(); }
+function goToday() { currentDate = new Date(); renderCalendar(); }
+function renderAll() { renderPieChart(); renderLineChart(); renderCalendar(); updateStats(); updateProgressBar(); }
+
+function formatDate(d) { return d.toISOString().split('T')[0]; }
+function getToday() { return formatDate(new Date()); }
+function saveData() { localStorage.setItem('habitflow_data', JSON.stringify(habits)); }
+function saveNotifs() { localStorage.setItem('habitflow_notifs', JSON.stringify(notifications)); }
+function escapeHtml(str) { return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'); }
+
+function loadData() {
+    let saved = localStorage.getItem('habitflow_data');
+    if (saved) habits = JSON.parse(saved);
+    else {
+        let today = getToday();
+        habits = [
+            { id: '1', name: '📖 Чтение', color: '#8b5cf6', completions: { [today]: true }, reminder: false, reminderTime: null },
+            { id: '2', name: '💧 Вода', color: '#6366f1', completions: { [today]: true }, reminder: false, reminderTime: null },
+            { id: '3', name: '🏋️ Зарядка', color: '#10b981', completions: {}, reminder: true, reminderTime: '08:00' }
+        ];
+    }
+    updateStats(); renderAll(); updateProgressBar();
+}
+
+// ========== ИНИЦИАЛИЗАЦИЯ ==========
+document.addEventListener('DOMContentLoaded', () => {
+    let savedTheme = localStorage.getItem('habitflow_theme');
+    if (savedTheme === 'light') document.body.classList.add('light');
+    let themeBtn = document.getElementById('themeBtn');
+    if (themeBtn) {
+        themeBtn.innerHTML = savedTheme === 'light' ? '☀️' : '🌙';
+        themeBtn.onclick = () => {
+            document.body.classList.toggle('light');
+            let isLight = document.body.classList.contains('light');
+            localStorage.setItem('habitflow_theme', isLight ? 'light' : 'dark');
+            themeBtn.innerHTML = isLight ? '☀️' : '🌙';
+            renderPieChart(); renderLineChart();
+        };
+    }
+    document.getElementById('notifBtn').onclick = () => document.getElementById('notifDrawer').classList.add('show');
+    document.getElementById('closeNotif').onclick = () => document.getElementById('notifDrawer').classList.remove('show');
+    document.getElementById('fabBtn').onclick = () => openAddModal();
+    document.getElementById('mobileName').onclick = showProfileEditor;
+    document.getElementById('mobileAvatar').onclick = showProfileEditor;
+    document.getElementById('desktopProfile').onclick = showProfileEditor;
+    document.getElementById('quoteBlock').onclick = showProfileEditor;
+    document.getElementById('closeInstallBanner').onclick = () => {
+        document.getElementById('iosInstallBanner').classList.remove('show');
+        localStorage.setItem('ios_banner_closed', 'true');
+    };
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+    setupReminders();
+    loadProfile();
+    let notifSaved = localStorage.getItem('habitflow_notifs');
+    if (notifSaved) notifications = JSON.parse(notifSaved);
+    renderNotifs(); updateNotifBadge();
+    loadData();
+    checkShowInstallBanner();
+    
+    // Регистрация Service Worker для надёжного PWA
+    registerServiceWorker();
+});
+</script>
+</body>
+</html>
